@@ -1347,16 +1347,16 @@ const HUNT = (() => {
   let Q = [], qi = 0, score = 0, lives = 5, correct = 0, lvl = 1, items = [], wave = null, pending = null, px = 0, lane = 0, N = 4, bonusT = 0, shakeT = 0, list = [], img = null, waitT = 0;
   const imgOf = svg => { const i = new Image(); i.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); return i; };
   const LW = () => W / N, LX = i => W - LW() * (i + .5); // المسار الأول من اليمين
-  function size() { const r = cv.getBoundingClientRect(), d = Math.min(2, window.devicePixelRatio || 1); W = r.width; H = r.height; cv.width = W * d; cv.height = H * d; cx.setTransform(d, 0, 0, d, 0, 0); N = W >= 560 ? 4 : 2; lane = Math.min(lane, N - 1); }
+  function size() { const r = cv.getBoundingClientRect(), d = Math.min(2, window.devicePixelRatio || 1); W = r.width; H = r.height; cv.width = W * d; cv.height = H * d; cx.setTransform(d, 0, 0, d, 0, 0); N = W >= 560 ? 4 : 3; lane = Math.min(lane, N - 1); }
   const PW = () => Math.min(170, LW() * .8, H * .2);
   function hud() { $('hScore').textContent = AR(score); $('hLvl').textContent = AR(lvl); $('hCount').textContent = AR(correct); $('hTot').textContent = AR(Q.length); $('hLives').innerHTML = [0, 1, 2, 3, 4].map(i => `<span class="${i < lives ? '' : 'off'}">❤</span>`).join(''); }
   function setQ() { const q = Q[qi]; $('hQ').innerHTML = q ? `<small>السؤال ${AR(qi + 1)} — ${esc(LESSONS[q[0]].t)}</small>${esc(q[2])}` : ''; }
-  function wrap(t, maxW) { // سطران كحدّ أقصى
-    for (let fs = 21; fs >= 12; fs--) {
+  function wrap(t, maxW) { // ثلاثة أسطر كحدّ أقصى
+    for (let fs = 21; fs >= 11; fs--) {
       cx.font = `800 ${fs}px Tajawal`; const words = t.split(' '); const lines = []; let cur = '';
       for (const w of words) { const tr = cur ? cur + ' ' + w : w; if (cx.measureText(tr).width <= maxW) cur = tr; else { if (cur) lines.push(cur); cur = w; } }
       if (cur) lines.push(cur);
-      if (lines.length <= 2 && lines.every(l => cx.measureText(l).width <= maxW)) return { fs, lines };
+      if (lines.length <= (fs > 14 ? 2 : 3) && lines.every(l => cx.measureText(l).width <= maxW)) return { fs, lines };
     }
     return { fs: 12, lines: [t] };
   }
@@ -1365,11 +1365,13 @@ const HUNT = (() => {
     const q = Q[qi]; if (!q) return;
     const opts = shuffle(q.slice(3, 7).map((t, k) => ({ t, ok: k === 0 })));
     const bw = LW() - 16; wave = { items: [] };
-    const lanes = shuffle([...Array(N).keys()]);
+    // إجابتان في كل صف فقط، ليبقى دائمًا مسار فارغ للهروب
+    const rowLanes = [shuffle([...Array(N).keys()]).slice(0, 2), shuffle([...Array(N).keys()]).slice(0, 2)];
+    const gap = Math.max(200, H * .4);
     opts.forEach((o, i) => {
-      const { fs, lines } = wrap(o.t, bw - 22); const h = lines.length * (fs + 6) + 24;
-      const row = N === 4 ? 0 : Math.floor(i / 2); const ln = N === 4 ? lanes[i] : lanes[i % 2] ^ (row ? 1 : 0);
-      const it = { k: 'ans', t: o.t, ok: o.ok, fs, lines, w: bw, h, lane: ln, x: LX(ln), y: -h / 2 - row * Math.max(h + 110, H * .3), v: speed(), a: 1 };
+      const { fs, lines } = wrap(o.t, bw - 18); const h = lines.length * (fs + 6) + 24;
+      const row = Math.floor(i / 2), ln = rowLanes[row][i % 2];
+      const it = { k: 'ans', t: o.t, ok: o.ok, fs, lines, w: bw, h, lane: ln, x: LX(ln), y: -h / 2 - row * gap, v: speed(), a: 1 };
       wave.items.push(it); items.push(it);
     });
   }
